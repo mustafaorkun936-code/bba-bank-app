@@ -1,0 +1,43 @@
+name: IPA olustur
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Derle ve paketle
+        run: |
+          unzip -q BBA_iOS_Project_duzeltilmis.zip
+          cd BBA_iOS_Project
+          APP=Payload/BBA.app
+          mkdir -p $APP/Resources
+          xcrun --sdk iphoneos swiftc -parse-as-library -O \
+            -target arm64-apple-ios15.0 \
+            -sdk "$(xcrun --sdk iphoneos --show-sdk-path)" \
+            BBA/*.swift -o $APP/BBA
+          cp BBA/Resources/index.html $APP/Resources/
+          sips -z 120 120 AppIcon-1024.png --out $APP/AppIcon60x60@2x.png
+          sips -z 180 180 AppIcon-1024.png --out $APP/AppIcon60x60@3x.png
+          P=$APP/Info.plist
+          plutil -create xml1 $P
+          add() { plutil -insert "$1" "$2" "$3" $P; }
+          add CFBundleIdentifier -string com.example.bba
+          add CFBundleName -string BBA
+          add CFBundleDisplayName -string BBA
+          add CFBundleExecutable -string BBA
+          add CFBundlePackageType -string APPL
+          add CFBundleVersion -string 1
+          add CFBundleShortVersionString -string 1.0
+          add MinimumOSVersion -string 15.0
+          add LSRequiresIPhoneOS -bool YES
+          add CFBundleSupportedPlatforms -json '["iPhoneOS"]'
+          add UIDeviceFamily -json '[1]'
+          add UILaunchScreen -json '{}'
+          add NSCameraUsageDescription -string "Profil fotografi cekmek icin"
+          add CFBundleIcons -json '{"CFBundlePrimaryIcon":{"CFBundleIconFiles":["AppIcon60x60"]}}'
+          codesign --force --sign - $APP
+          zip -qr ../BBA.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BBA-ipa
+          path: BBA.ipa
