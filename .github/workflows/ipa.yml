@@ -2,7 +2,7 @@ name: IPA olustur
 on: workflow_dispatch
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
       - name: Derle ve paketle
